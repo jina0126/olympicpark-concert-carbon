@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>올림픽공원 공연 관람 이동 탄소발자국</title>
+<meta name="description" content="한국체육산업개발 공공데이터로 추정한 올림픽공원 공연 관람객의 자가용 이동과 탄소 배출량">
+<style>
+:root{
+  --bg:#f7f7f5; --surface:#ffffff; --line:#e3e3df; --text:#191919; --muted:#666666;
+  --accent:#257de0; --accent-soft:#e8f1fc; --dot:#b9b9b2; --grid:#ecece8; --axis:#c9c9c2; --ref:#8a8a84;
+  --seq1:#a9cbf3; --seq2:#5e9fe8; --seq3:#1f5fb0;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#141414; --surface:#1c1c1c; --line:#303030; --text:#efefef; --muted:#9c9c9c;
+    --accent:#338ced; --accent-soft:#17283b; --dot:#6b6b66; --grid:#262626; --axis:#444444; --ref:#8c8c86;
+    --seq1:#2d5d94; --seq2:#4a8fde; --seq3:#9cc6f5;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;line-height:1.65;font-size:16px}
+main{max-width:920px;margin:0 auto;padding:0 16px 64px}
+header{max-width:920px;margin:0 auto;padding:44px 16px 8px}
+h1{font-size:30px;line-height:1.3;margin:0 0 10px;letter-spacing:-0.02em}
+h2{font-size:21px;margin:0 0 6px;letter-spacing:-0.01em}
+h3{font-size:16px;margin:18px 0 6px}
+p{margin:8px 0}
+.lead{color:var(--muted);font-size:17px;max-width:720px}
+.chip{display:inline-block;margin-top:10px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;font-size:13px;color:var(--muted);background:var(--surface)}
+section{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px 22px 20px;margin-top:18px}
+.sub{color:var(--muted);font-size:14px;margin:0 0 14px}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:22px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.kpi .v{font-size:30px;font-weight:700;letter-spacing:-0.02em;line-height:1.2}
+.kpi .l{font-size:14px;color:var(--muted)}
+.kpi .r{font-size:13px;color:var(--muted);margin-top:2px}
+.controls{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end;margin:10px 0 14px}
+label{font-size:14px;color:var(--muted);display:block;margin-bottom:4px}
+input[type=range]{width:300px;max-width:100%;accent-color:var(--accent)}
+input[type=number],select{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text);width:140px}
+.big{font-size:22px;font-weight:700}
+.out{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.cell{border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0;overflow-wrap:anywhere}
+.cell .v{font-size:22px;font-weight:700;letter-spacing:-0.01em}
+.cell .l{font-size:13px;color:var(--muted)}
+.cell .r{font-size:12.5px;color:var(--muted)}
+.cell.hl{background:var(--accent-soft);border-color:transparent}
+.note{font-size:13.5px;color:var(--muted)}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:inherit}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:4px 0 0}
+.legend i{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.tablewrap{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{position:sticky;top:0;background:var(--surface);font-weight:600;color:var(--muted);font-size:13px}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+td:first-child,th:first-child{white-space:nowrap}
+ul{margin:6px 0;padding-left:20px}
+li{margin:3px 0}
+a{color:var(--accent)}
+#tip{position:fixed;pointer-events:none;background:var(--text);color:var(--bg);font-size:13px;line-height:1.45;padding:7px 10px;border-radius:8px;opacity:0;transition:opacity .08s;max-width:280px;z-index:10}
+footer{max-width:920px;margin:0 auto;padding:0 16px 48px;color:var(--muted);font-size:13px}
+@media (max-width:720px){
+  h1{font-size:24px}.kpis{grid-template-columns:1fr}.out{grid-template-columns:repeat(2,1fr)}
+  section{padding:18px 16px}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>올림픽공원 공연 관람 이동 탄소발자국</h1>
+  <p class="lead">공연 관객이 타고 온 자동차는 공연 탄소 배출에서 가장 큰 몫으로 꼽히지만, 국내에서는 관객 설문 말고 잴 방법이 마땅치 않았습니다. 이 페이지는 한국체육산업개발이 개방한 주차장 입출차 기록과 공연 관람객 수로 그 크기를 추정합니다.</p>
+  <span class="chip">시범 추정 · 2025년 2·3·4·7월 <span id="usedDays"></span>일 자료</span>
+  <div class="kpis">
+    <div class="kpi"><div class="l">관객 1,000명당 입차 증가</div><div class="v"><span id="k1"></span>대</div><div class="r" id="k1r"></div></div>
+    <div class="kpi"><div class="l">그중 10분 안에 나가는 하차·픽업 차량</div><div class="v"><span id="k2"></span>%</div><div class="r" id="k2r"></div></div>
+    <div class="kpi"><div class="l">2025년 공연 관람 자가용 이동 배출량</div><div class="v">약 <span id="k3"></span> tCO2</div><div class="r" id="k3r"></div></div>
+  </div>
+</header>
+<main>
+
+<section>
+  <h2>공연 규모로 추정하기</h2>
+  <p class="sub">공연 기획자와 공원 운영자를 위한 계산입니다. 관람객 수를 정하면 늘어날 차량과 배출량을 보여 줍니다.</p>
+  <div class="controls">
+    <div><label for="aud">하루 관람객 수: <span class="big" id="audv"></span>명</label>
+      <input id="aud" type="range" min="1000" max="25000" step="500" value="12000"></div>
+    <div><label for="scen1">거리·배출계수 가정</label>
+      <select id="scen1"><option>낮은</option><option selected>기본</option><option>높은</option></select></div>
+  </div>
+  <div class="out">
+    <div class="cell hl"><div class="l">늘어나는 입차</div><div class="v" id="o1"></div><div class="r" id="o1r"></div></div>
+    <div class="cell"><div class="l">그중 하차·픽업 차량</div><div class="v" id="o2"></div><div class="r">10분 안에 출차</div></div>
+    <div class="cell"><div class="l">주변 세 역의 지하철 하차 증가</div><div class="v" id="o3"></div><div class="r" id="o3r"></div></div>
+    <div class="cell hl"><div class="l">자가용 이동 배출량</div><div class="v" id="o4"></div><div class="r" id="o4r"></div></div>
+  </div>
+  <p class="note" id="scenNote"></p>
+</section>
+
+<section>
+  <h2>내 관람 이동 계산하기</h2>
+  <p class="sub">관람객을 위한 계산입니다. 자가용으로 공연장을 오갈 때의 배출량입니다.</p>
+  <div class="controls">
+    <div><label for="km">편도 거리 (km)</label><input id="km" type="number" min="1" max="400" step="0.5" value="13.6"></div>
+    <div><label for="ppl">함께 탄 인원 (명)</label><input id="ppl" type="number" min="1" max="6" step="1" value="2"></div>
+    <div><label for="scen2">배출계수 가정</label>
+      <select id="scen2"><option>낮은</option><option selected>기본</option><option>높은</option></select></div>
+  </div>
+  <div class="out" style="grid-template-columns:repeat(2,1fr)">
+    <div class="cell hl"><div class="l">차량 1대 왕복 배출량</div><div class="v" id="c1"></div><div class="r" id="c1r"></div></div>
+    <div class="cell"><div class="l">1명당</div><div class="v" id="c2"></div><div class="r">함께 탄 인원으로 나눈 값</div></div>
+  </div>
+  <p class="note">지하철이나 버스로 바꾸면 이 자가용 배출이 생기지 않습니다. 대중교통 이용에 따른 배출은 이 계산에 넣지 않았습니다.</p>
+</section>
+
+<section>
+  <h2>근거 1: 관객이 많은 날일수록 입차가 많습니다</h2>
+  <p class="sub">점 하나가 하루입니다. 세로는 요일과 월의 차이를 뺀 입차 대수입니다. 점에 마우스를 올리면 날짜와 공연을 볼 수 있습니다.</p>
+  <svg id="scatter" viewBox="0 0 860 440" role="img" aria-label="하루 관람객 수와 입차 대수의 관계. 관객 1,000명당 입차 약 160대 증가"></svg>
+  <p class="note" id="scatterNote"></p>
+</section>
+
+<section>
+  <h2>근거 2: 공연이 큰 주말은 오후 입차가 더 많습니다</h2>
+  <p class="sub">토·일요일의 시간대별 평균 입차 대수를 그날 관람객 규모로 나눠 그렸습니다.</p>
+  <svg id="hourly" viewBox="0 0 860 380" role="img" aria-label="주말 시간대별 평균 입차 대수, 관람객 규모별"></svg>
+  <div class="legend" id="hourlyLegend"></div>
+</section>
+
+<section>
+  <h2>공연일별 추정</h2>
+  <p class="sub">분석 기간의 공연일(관람객 2,000명 이상) <span id="evDays"></span>일입니다. 유발 차량은 관람객 수에 추정 비율을 곱한 값이고, 배출량은 기본 가정입니다.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>날짜</th><th>공연</th><th class="n">관람객 수</th><th class="n">유발 차량(범위)</th><th class="n">배출량</th></tr></thead>
+    <tbody id="dayRows"></tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2>데이터와 방법</h2>
+  <h3>사용한 공공데이터</h3>
+  <ul>
+    <li><a href="https://www.data.go.kr/data/15159093/openapi.do">한국체육산업개발_올림픽공원 입출차정보(전체구역)</a>: 2025년 입차·출차 시각과 출입문. 일별 입차 대수와 10분 이내 출차를 계산했습니다.</li>
+    <li><a href="https://www.data.go.kr/data/15164822/openapi.do">한국체육산업개발_올림픽공원 차량입출차, 공연, 날씨정보 등 연계 데이터</a>: 시간대별 공연명과 관람객 수.</li>
+    <li><a href="https://data.seoul.go.kr/dataList/OA-12914/S/1/datasetView.do">서울시 지하철호선별 역별 승하차 인원 정보</a>: 올림픽공원역(5·9호선), 몽촌토성역, 한성백제역의 일별 하차 인원.</li>
+  </ul>
+  <h3>추정 방법</h3>
+  <ul>
+    <li>일별 입차 대수 = 요일 유형 효과 + 월 효과 + b × 관람객 수 로 회귀해 b를 구했습니다. 분석 기간의 주말에는 날마다 공연이 있어, 공연 없는 날과 견주는 방법은 쓸 수 없었습니다.</li>
+    <li>관람객 수는 그날 시간대별 관람객 수의 최댓값입니다. 하차·픽업 차량은 입차 후 10분 안에 나간 차량입니다.</li>
+    <li>배출량 = 유발 차량 수 × 왕복 거리 × 배출계수. 2025년 추정은 공연일 <span id="yDays"></span>일의 관람객 수 합계 <span id="yAud"></span>명에 같은 비율을 적용했습니다.</li>
+  </ul>
+  <div class="tablewrap" style="max-height:none"><table>
+    <thead><tr><th>가정</th><th class="n">편도 거리</th><th class="n">배출계수</th><th class="n">차량 1대당</th><th>근거</th></tr></thead>
+    <tbody>
+      <tr><td>낮은</td><td class="n">12.7 km</td><td class="n">0.131 kg/km</td><td class="n">3.3 kg</td><td>서울 출발 승용차의 여가 목적 통행거리(2021, <a href="https://gits.gg.go.kr/gtdb/web/trafficDb/travelDistance/travelDistanceByPurposeWay.do">국가교통DB·경기도 교통DB</a>), <a href="https://www.kcen.kr/tanso/home.green">탄소발자국 계산기</a> 휘발유 산식</td></tr>
+      <tr><td>기본</td><td class="n">13.6 km</td><td class="n">0.141 kg/km</td><td class="n">3.8 kg</td><td>서울 출발 승용차 평균 통행거리(2021, 같은 교통DB), 2019년 판매 차량 평균 141.2 g/km(<a href="https://m.korea.kr/news/pressReleaseView.do?newsId=156518248">환경부 설명자료</a>)</td></tr>
+      <tr><td>높은</td><td class="n">20.5 km</td><td class="n">0.210 kg/km</td><td class="n">8.6 kg</td><td>서울 자가용 주말 통행당 운행거리(2013, <a href="https://www.ktdb.go.kr/DATA/pblcte/20160310013005320.pdf">자동차 이용실태조사</a>), 승용차 210 g/km(<a href="https://news.seoul.go.kr/traffic/archives/510043">서울시 보도자료</a>)</td></tr>
+    </tbody>
+  </table></div>
+  <h3>한계</h3>
+  <ul>
+    <li>분석 기간은 2025년 2·3·4·7월입니다. 연간 수치는 이 기간의 비율을 다른 달에 적용한 값입니다.</li>
+    <li>주차장에 들어오지 않은 차량과 대중교통 이동의 배출은 넣지 않았습니다. 관객 이동 전체가 아닌, 주차장 기록으로 확인되는 부분의 추정입니다.</li>
+    <li>날씨와 계절 행사는 통제하지 못했습니다. 배출계수는 인증 시험 기준이고 전기차를 구분하지 않았습니다.</li>
+  </ul>
+  <h3>운영 계획</h3>
+  <p>입출차 기록이 새로 개방되면 같은 계산을 다시 돌려 이 페이지의 수치를 갱신합니다. 연중 자료가 갖춰지면 계절별, 공연 유형별 추정으로 넓힙니다.</p>
+</section>
+</main>
+<footer>
+  2026년도 한국체육산업개발(주) 공공데이터 활용 경진대회 출품작 · 자료 출처: 한국체육산업개발(주), 서울특별시 · 추정값은 가정에 따라 달라집니다.
+</footer>
+<div id="tip"></div>
+<script>
+const D = {"fit":{"slope":160.3,"lo":88,"hi":233,"r2":0.52,"n":116},"short":{"slope":66.6,"lo":41,"hi":92},"long":{"slope":93.7},"subway":{"slope":569,"lo":413,"hi":724},"year":{"audience":1603529,"days":136,"vehicles":257026,"ci":[141054,372998]},"emis":{"낮은":{"one_way_km":12.7,"ef_kg_per_km":0.1307,"kg_per_vehicle":3.32,"window_tco2":258.3,"year_tco2":853.3,"year_tco2_ci":[468.3,1238.3],"kg_per_attendee":0.532},"기본":{"one_way_km":13.6,"ef_kg_per_km":0.1412,"kg_per_vehicle":3.84,"window_tco2":298.8,"year_tco2":987.1,"year_tco2_ci":[541.7,1432.6],"kg_per_attendee":0.616},"높은":{"one_way_km":20.5,"ef_kg_per_km":0.21,"kg_per_vehicle":8.61,"window_tco2":669.9,"year_tco2":2213.0,"year_tco2_ci":[1214.5,3211.5],"kg_per_attendee":1.38}},"scen":{"낮은":{"one_way_km":12.7,"ef_kg_per_km":0.1307},"기본":{"one_way_km":13.6,"ef_kg_per_km":0.1412},"높은":{"one_way_km":20.5,"ef_kg_per_km":0.21}},"scatter":[{"d":"02-01","w":"토","a":8600,"v":1446,"c":"THE BOYZ FAN-CON 〈THE B LAND〉"},{"d":"02-02","w":"일","a":8600,"v":1473,"c":"THE BOYZ FAN-CON 〈THE B LAND〉"},{"d":"02-03","w":"월","a":0,"v":753,"c":""},{"d":"02-04","w":"화","a":0,"v":385,"c":""},{"d":"02-05","w":"수","a":0,"v":426,"c":""},{"d":"02-06","w":"목","a":0,"v":-338,"c":""},{"d":"02-07","w":"금","a":5152,"v":313,"c":"2025 LEECHANGSUB SOLO CONCERT 〈The Wayfarer〉 ENCOR"},{"d":"02-08","w":"토","a":14152,"v":1892,"c":"2025 LEECHANGSUB SOLO CONCERT 〈The Wayfarer〉 ENCOR"},{"d":"02-09","w":"일","a":14152,"v":1229,"c":"2025 LEECHANGSUB SOLO CONCERT 〈The Wayfarer〉 ENCOR"},{"d":"02-10","w":"월","a":0,"v":196,"c":""},{"d":"02-11","w":"화","a":0,"v":675,"c":""},{"d":"02-12","w":"수","a":0,"v":-81,"c":""},{"d":"02-13","w":"목","a":0,"v":508,"c":""},{"d":"02-14","w":"금","a":10549,"v":1839,"c":"2025 TWS 1ST FANMEETING 〈42:CLUB〉 IN SEOUL / 2025 "},{"d":"02-15","w":"토","a":14699,"v":2594,"c":"2025 TWS 1ST FANMEETING 〈42:CLUB〉 IN SEOUL / 2025 "},{"d":"02-16","w":"일","a":14700,"v":2409,"c":"2025 TWS 1ST FANMEETING 〈42:CLUB〉 IN SEOUL / 2025 "},{"d":"02-17","w":"월","a":0,"v":-49,"c":""},{"d":"02-18","w":"화","a":0,"v":61,"c":""},{"d":"02-19","w":"수","a":0,"v":-51,"c":""},{"d":"02-20","w":"목","a":0,"v":-176,"c":""},{"d":"02-21","w":"금","a":2465,"v":258,"c":"2025 ONEW CONCERT [ONEW THE LIVE : CONNECTION] IN "},{"d":"02-22","w":"토","a":11465,"v":443,"c":"2025 ONEW CONCERT [ONEW THE LIVE : CONNECTION] IN "},{"d":"02-23","w":"일","a":11465,"v":58,"c":"2025 ONEW CONCERT [ONEW THE LIVE : CONNECTION] IN "},{"d":"02-24","w":"월","a":0,"v":18,"c":""},{"d":"02-25","w":"화","a":0,"v":1570,"c":""},{"d":"02-26","w":"수","a":0,"v":239,"c":""},{"d":"02-27","w":"목","a":0,"v":500,"c":""},{"d":"03-01","w":"토","a":16153,"v":1645,"c":"j-hope Tour HOPE ON THE STAGE in SEOUL / keshi: RE"},{"d":"03-02","w":"일","a":11575,"v":717,"c":"j-hope Tour HOPE ON THE STAGE in SEOUL"},{"d":"03-03","w":"공휴일","a":0,"v":0,"c":""},{"d":"03-04","w":"화","a":0,"v":632,"c":""},{"d":"03-05","w":"수","a":0,"v":231,"c":""},{"d":"03-06","w":"목","a":4382,"v":469,"c":"KEHLANI - CRASH WORLD TOUR in Seoul"},{"d":"03-07","w":"금","a":9066,"v":1170,"c":"TAEYEON CONCERT - The TENSE"},{"d":"03-08","w":"토","a":9066,"v":2184,"c":"TAEYEON CONCERT - The TENSE"},{"d":"03-09","w":"일","a":9067,"v":1170,"c":"TAEYEON CONCERT - The TENSE"},{"d":"03-10","w":"월","a":0,"v":59,"c":""},{"d":"03-11","w":"화","a":0,"v":112,"c":""},{"d":"03-12","w":"수","a":0,"v":-301,"c":""},{"d":"03-13","w":"목","a":0,"v":-106,"c":""},{"d":"03-14","w":"금","a":0,"v":31,"c":""},{"d":"03-15","w":"토","a":14950,"v":4351,"c":"2024-25 aespa LIVE TOUR－SYNK：PARALLEL LINE－ENCORE "},{"d":"03-16","w":"일","a":11800,"v":1077,"c":"2024-25 aespa LIVE TOUR－SYNK：PARALLEL LINE－ENCORE "},{"d":"03-17","w":"월","a":0,"v":56,"c":""},{"d":"03-18","w":"화","a":0,"v":-491,"c":""},{"d":"03-19","w":"수","a":0,"v":-37,"c":""},{"d":"03-20","w":"목","a":0,"v":284,"c":""},{"d":"03-21","w":"금","a":5700,"v":784,"c":"1 GO! MELympic 콘서트 주간 3위 / 2 / 2025 BTOB FAN-CON 3"},{"d":"03-22","w":"토","a":13800,"v":3114,"c":"1 GO! MELympic 콘서트 주간 3위 / 2 / 2025 ATEEZ WORLD TO"},{"d":"03-23","w":"일","a":13800,"v":3657,"c":"1 GO! MELympic 콘서트 주간 3위 / 2 / 2025 ATEEZ WORLD TO"},{"d":"03-24","w":"월","a":0,"v":209,"c":""},{"d":"03-25","w":"화","a":0,"v":-340,"c":""},{"d":"03-26","w":"수","a":0,"v":-99,"c":""},{"d":"03-27","w":"목","a":0,"v":-312,"c":""},{"d":"03-28","w":"금","a":2700,"v":107,"c":"정동원棟동 이야기話화 3rd 전국투어 콘서트 - 서울"},{"d":"03-29","w":"토","a":5500,"v":569,"c":"〈미스터트롯3〉 전국투어 콘서트 / 정동원棟동 이야기話화 3rd 전국투어 콘서트 - 서울"},{"d":"03-30","w":"일","a":5500,"v":387,"c":"〈미스터트롯3〉 전국투어 콘서트 / 정동원棟동 이야기話화 3rd 전국투어 콘서트 - 서울"},{"d":"04-01","w":"화","a":0,"v":-452,"c":""},{"d":"04-02","w":"수","a":0,"v":-931,"c":""},{"d":"04-03","w":"목","a":0,"v":-672,"c":""},{"d":"04-04","w":"금","a":0,"v":-722,"c":""},{"d":"04-05","w":"토","a":12800,"v":1002,"c":"2025 IVE THE 3RD FAN CONCERT 〈IVE SCOUT〉 / EUNHYUK"},{"d":"04-06","w":"일","a":12800,"v":5474,"c":"2025 IVE THE 3RD FAN CONCERT 〈IVE SCOUT〉 / EUNHYUK"},{"d":"04-07","w":"월","a":0,"v":537,"c":""},{"d":"04-08","w":"화","a":0,"v":716,"c":""},{"d":"04-09","w":"수","a":0,"v":288,"c":""},{"d":"04-10","w":"목","a":0,"v":631,"c":""},{"d":"04-11","w":"금","a":0,"v":1681,"c":""},{"d":"04-12","w":"토","a":11160,"v":1533,"c":"2025 2NE1 CONCERT ［WELCOME BACK］ ENCORE IN SEOUL /"},{"d":"04-13","w":"일","a":11160,"v":-308,"c":"2025 2NE1 CONCERT ［WELCOME BACK］ ENCORE IN SEOUL /"},{"d":"04-14","w":"월","a":0,"v":-941,"c":""},{"d":"04-15","w":"화","a":0,"v":-534,"c":""},{"d":"04-16","w":"수","a":0,"v":-604,"c":""},{"d":"04-17","w":"목","a":0,"v":-299,"c":""},{"d":"04-18","w":"금","a":6000,"v":1241,"c":"2025 ZEROBASEONE FAN-CON［BLUE MANSION］"},{"d":"04-19","w":"토","a":8900,"v":737,"c":"2025 OH MY GIRL CONCERT [Milky Way] / 2025 ZEROBAS"},{"d":"04-20","w":"일","a":8900,"v":4386,"c":"2025 OH MY GIRL CONCERT [Milky Way] / 2025 ZEROBAS"},{"d":"04-21","w":"월","a":0,"v":-164,"c":""},{"d":"04-22","w":"화","a":0,"v":-1221,"c":""},{"d":"04-23","w":"수","a":0,"v":-33,"c":""},{"d":"04-24","w":"목","a":0,"v":-244,"c":""},{"d":"04-25","w":"금","a":0,"v":-826,"c":""},{"d":"04-26","w":"토","a":10000,"v":2653,"c":"2024-25 TAEMIN WORLD TOUR [Ephemeral Gaze] Finale "},{"d":"04-27","w":"일","a":10000,"v":2646,"c":"2024-25 TAEMIN WORLD TOUR [Ephemeral Gaze] Finale "},{"d":"04-28","w":"월","a":0,"v":-565,"c":""},{"d":"04-29","w":"화","a":0,"v":-309,"c":""},{"d":"07-01","w":"화","a":0,"v":-1328,"c":""},{"d":"07-02","w":"수","a":0,"v":80,"c":""},{"d":"07-03","w":"목","a":0,"v":-15,"c":""},{"d":"07-04","w":"금","a":10000,"v":2536,"c":"2025 RIIZE CONCERT TOUR [RIIZING LOUD] IN SEOUL"},{"d":"07-05","w":"토","a":10000,"v":2119,"c":"2025 RIIZE CONCERT TOUR [RIIZING LOUD] IN SEOUL"},{"d":"07-06","w":"일","a":10000,"v":1396,"c":"2025 RIIZE CONCERT TOUR [RIIZING LOUD] IN SEOUL"},{"d":"07-07","w":"월","a":0,"v":-29,"c":""},{"d":"07-08","w":"화","a":0,"v":-3,"c":""},{"d":"07-09","w":"수","a":0,"v":152,"c":""},{"d":"07-10","w":"목","a":0,"v":99,"c":""},{"d":"07-11","w":"금","a":13000,"v":1125,"c":"HIGHLIGHT LIVE 2025 [RIDE OR DIE]"},{"d":"07-12","w":"토","a":13000,"v":1733,"c":"HIGHLIGHT LIVE 2025 [RIDE OR DIE]"},{"d":"07-13","w":"일","a":13000,"v":591,"c":"HIGHLIGHT LIVE 2025 [RIDE OR DIE]"},{"d":"07-14","w":"월","a":0,"v":-206,"c":""},{"d":"07-15","w":"화","a":0,"v":14,"c":""},{"d":"07-16","w":"수","a":0,"v":-155,"c":""},{"d":"07-17","w":"목","a":0,"v":-185,"c":""},{"d":"07-18","w":"금","a":13000,"v":1851,"c":"2025 MONSTA X CONNECT X"},{"d":"07-19","w":"토","a":13000,"v":1044,"c":"2025 MONSTA X CONNECT X"},{"d":"07-20","w":"일","a":13000,"v":1129,"c":"2025 MONSTA X CONNECT X"},{"d":"07-21","w":"월","a":0,"v":79,"c":""},{"d":"07-22","w":"화","a":0,"v":204,"c":""},{"d":"07-23","w":"수","a":0,"v":320,"c":""},{"d":"07-24","w":"목","a":0,"v":559,"c":""},{"d":"07-25","w":"금","a":12218,"v":3013,"c":"2025 WINNER CONCERT ［IN OUR CIRCLE］ / BOYNEXTDOOR "},{"d":"07-26","w":"토","a":12218,"v":2910,"c":"2025 WINNER CONCERT ［IN OUR CIRCLE］ / BOYNEXTDOOR "},{"d":"07-27","w":"일","a":12218,"v":3243,"c":"2025 WINNER CONCERT ［IN OUR CIRCLE］ / BOYNEXTDOOR "},{"d":"07-28","w":"월","a":0,"v":45,"c":""},{"d":"07-29","w":"화","a":0,"v":310,"c":""},{"d":"07-30","w":"수","a":0,"v":555,"c":""}],"hourly":{"6천~1만 2천 명":{"days":16,"mean":[35,19,3,7,12,57,122,209,510,651,725,734,742,948,908,885,789,487,294,277,251,144,54,42]},"1만 2천 명 이상":{"days":16,"mean":[42,12,5,10,12,64,142,234,524,642,781,730,753,980,928,1002,927,582,364,324,339,228,80,44]},"6천 명 미만":{"days":2,"mean":[25,8,2,8,6,31,109,204,521,588,594,732,680,592,600,716,778,519,224,202,172,115,37,32]}},"days":[{"d":"2025-02-01","w":"토","c":"THE BOYZ FAN-CON 〈THE B LAND〉","a":8600},{"d":"2025-02-02","w":"일","c":"THE BOYZ FAN-CON 〈THE B LAND〉","a":8600},{"d":"2025-02-07","w":"금","c":"2025 LEECHANGSUB SOLO CONCERT 〈The Wayfarer〉 ENCORE / 2025 검정치마 단독공연 SONGS TO BRING YOU HOME","a":5152},{"d":"2025-02-08","w":"토","c":"2025 LEECHANGSUB SOLO CONCERT 〈The Wayfarer〉 ENCORE / 2025 검정치마 단독공연 SONGS TO BRING YOU HOME / 2025 황영웅 앨범 발매 쇼케이스 PANORAMA : SHOWKING","a":14152},{"d":"2025-02-09","w":"일","c":"2025 LEECHANGSUB SOLO CONCERT 〈The Wayfarer〉 ENCORE / 2025 검정치마 단독공연 SONGS TO BRING YOU HOME / 2025 황영웅 앨범 발매 쇼케이스 PANORAMA : SHOWKING","a":14152},{"d":"2025-02-14","w":"금","c":"2025 TWS 1ST FANMEETING 〈42:CLUB〉 IN SEOUL / 2025 윤하 앵콜 콘서트 〈GROWTH THEORY : Final Edition〉","a":10549},{"d":"2025-02-15","w":"토","c":"2025 TWS 1ST FANMEETING 〈42:CLUB〉 IN SEOUL / 2025 박지현 콘서트 쇼맨쉽 SHOWMANSHIP / 2025 윤하 앵콜 콘서트 〈GROWTH THEORY : Final Edition〉","a":14699},{"d":"2025-02-16","w":"일","c":"2025 TWS 1ST FANMEETING 〈42:CLUB〉 IN SEOUL / 2025 박지현 콘서트 쇼맨쉽 SHOWMANSHIP / 2025 윤하 앵콜 콘서트 〈GROWTH THEORY : Final Edition〉","a":14700},{"d":"2025-02-21","w":"금","c":"2025 ONEW CONCERT [ONEW THE LIVE : CONNECTION] IN SEOUL","a":2465},{"d":"2025-02-22","w":"토","c":"2025 ONEW CONCERT [ONEW THE LIVE : CONNECTION] IN SEOUL / 2025 영탁 단독 콘서트 TAK SHOW3 - 앙코르","a":11465},{"d":"2025-02-23","w":"일","c":"2025 ONEW CONCERT [ONEW THE LIVE : CONNECTION] IN SEOUL / 2025 영탁 단독 콘서트 TAK SHOW3 - 앙코르","a":11465},{"d":"2025-03-01","w":"토","c":"j-hope Tour HOPE ON THE STAGE in SEOUL / keshi: REQUIEM TOUR IN SEOU","a":16153},{"d":"2025-03-02","w":"일","c":"j-hope Tour HOPE ON THE STAGE in SEOUL","a":11575},{"d":"2025-03-06","w":"목","c":"KEHLANI - CRASH WORLD TOUR in Seoul","a":4382},{"d":"2025-03-07","w":"금","c":"TAEYEON CONCERT - The TENSE","a":9066},{"d":"2025-03-08","w":"토","c":"TAEYEON CONCERT - The TENSE","a":9066},{"d":"2025-03-09","w":"일","c":"TAEYEON CONCERT - The TENSE","a":9067},{"d":"2025-03-15","w":"토","c":"2024-25 aespa LIVE TOUR－SYNK：PARALLEL LINE－ENCORE / 2025년 이승환 콘서트 〈HEAVEN〉 - 서울 / 보이위드우크 첫 단독 내한공연 BoyWithUke BURNOUT WORLD TOUR 2025","a":14950},{"d":"2025-03-16","w":"일","c":"2024-25 aespa LIVE TOUR－SYNK：PARALLEL LINE－ENCORE / 2025년 이승환 콘서트 〈HEAVEN〉 - 서울","a":11800},{"d":"2025-03-21","w":"금","c":"1 GO! MELympic 콘서트 주간 3위 / 2 / 2025 BTOB FAN-CON 3 / 2025 NCT WISH ASIA TOUR LOG in SEOUL","a":5700},{"d":"2025-03-22","w":"토","c":"1 GO! MELympic 콘서트 주간 3위 / 2 / 2025 ATEEZ WORLD TOUR [TOWARDS THE LIGHT : WILL TO POWER] FINALE IN SEOUL / 2025 BTOB FAN-CON 3 / 2025 NCT WISH ASIA TOUR LOG in SEOUL","a":13800},{"d":"2025-03-23","w":"일","c":"1 GO! MELympic 콘서트 주간 3위 / 2 / 2025 ATEEZ WORLD TOUR [TOWARDS THE LIGHT : WILL TO POWER] FINALE IN SEOUL / 2025 BTOB FAN-CON 3 / 2025 NCT WISH ASIA TOUR LOG in SEOUL","a":13800},{"d":"2025-03-28","w":"금","c":"정동원棟동 이야기話화 3rd 전국투어 콘서트 - 서울","a":2700},{"d":"2025-03-29","w":"토","c":"〈미스터트롯3〉 전국투어 콘서트 / 정동원棟동 이야기話화 3rd 전국투어 콘서트 - 서울","a":5500},{"d":"2025-03-30","w":"일","c":"〈미스터트롯3〉 전국투어 콘서트 / 정동원棟동 이야기話화 3rd 전국투어 콘서트 - 서울","a":5500},{"d":"2025-04-05","w":"토","c":"2025 IVE THE 3RD FAN CONCERT 〈IVE SCOUT〉 / EUNHYUK LIVE TOUR 2025 -Limitless: Time- Special in SEOUL","a":12800},{"d":"2025-04-06","w":"일","c":"2025 IVE THE 3RD FAN CONCERT 〈IVE SCOUT〉 / EUNHYUK LIVE TOUR 2025 -Limitless: Time- Special in SEOUL","a":12800},{"d":"2025-04-12","w":"토","c":"2025 2NE1 CONCERT ［WELCOME BACK］ ENCORE IN SEOUL / 2025 STAYC TOUR STAY TUNED","a":11160},{"d":"2025-04-13","w":"일","c":"2025 2NE1 CONCERT ［WELCOME BACK］ ENCORE IN SEOUL / 2025 STAYC TOUR STAY TUNED","a":11160},{"d":"2025-04-18","w":"금","c":"2025 ZEROBASEONE FAN-CON［BLUE MANSION］","a":6000},{"d":"2025-04-19","w":"토","c":"2025 OH MY GIRL CONCERT [Milky Way] / 2025 ZEROBASEONE FAN-CON［BLUE MANSION］","a":8900},{"d":"2025-04-20","w":"일","c":"2025 OH MY GIRL CONCERT [Milky Way] / 2025 ZEROBASEONE FAN-CON［BLUE MANSION］","a":8900},{"d":"2025-04-26","w":"토","c":"2024-25 TAEMIN WORLD TOUR [Ephemeral Gaze] Finale / DAESUNG 2025 ASIA TOUR：D’s WAVE IN SEOUL","a":10000},{"d":"2025-04-27","w":"일","c":"2024-25 TAEMIN WORLD TOUR [Ephemeral Gaze] Finale / DAESUNG 2025 ASIA TOUR：D’s WAVE IN SEOUL","a":10000},{"d":"2025-07-04","w":"금","c":"2025 RIIZE CONCERT TOUR [RIIZING LOUD] IN SEOUL","a":10000},{"d":"2025-07-05","w":"토","c":"2025 RIIZE CONCERT TOUR [RIIZING LOUD] IN SEOUL","a":10000},{"d":"2025-07-06","w":"일","c":"2025 RIIZE CONCERT TOUR [RIIZING LOUD] IN SEOUL","a":10000},{"d":"2025-07-11","w":"금","c":"HIGHLIGHT LIVE 2025 [RIDE OR DIE]","a":13000},{"d":"2025-07-12","w":"토","c":"HIGHLIGHT LIVE 2025 [RIDE OR DIE]","a":13000},{"d":"2025-07-13","w":"일","c":"HIGHLIGHT LIVE 2025 [RIDE OR DIE]","a":13000},{"d":"2025-07-18","w":"금","c":"2025 MONSTA X CONNECT X","a":13000},{"d":"2025-07-19","w":"토","c":"2025 MONSTA X CONNECT X","a":13000},{"d":"2025-07-20","w":"일","c":"2025 MONSTA X CONNECT X","a":13000},{"d":"2025-07-25","w":"금","c":"2025 WINNER CONCERT ［IN OUR CIRCLE］ / BOYNEXTDOOR TOUR [KNOCK ON Vol.1] FINAL","a":12218},{"d":"2025-07-26","w":"토","c":"2025 WINNER CONCERT ［IN OUR CIRCLE］ / BOYNEXTDOOR TOUR [KNOCK ON Vol.1] FINAL","a":12218},{"d":"2025-07-27","w":"일","c":"2025 WINNER CONCERT ［IN OUR CIRCLE］ / BOYNEXTDOOR TOUR [KNOCK ON Vol.1] FINAL","a":12218}],"used":{"days":116,"event_days":46}};
+const $ = id => document.getElementById(id);
+const nf = n => Math.round(n).toLocaleString('ko-KR');
+const r10 = n => (Math.round(n / 10) * 10).toLocaleString('ko-KR');
+const r100 = n => (Math.round(n / 100) * 100).toLocaleString('ko-KR');
+const f1 = n => (Math.round(n * 10) / 10).toLocaleString('ko-KR', {minimumFractionDigits: 1, maximumFractionDigits: 1});
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs, parent, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+const tip = $('tip');
+function showTip(ev, html) { tip.innerHTML = html; tip.style.opacity = 1; moveTip(ev); }
+function moveTip(ev) {
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = ev.clientX + 14, y = ev.clientY + 14;
+  if (x + w > innerWidth - 8) x = ev.clientX - w - 14;
+  if (y + h > innerHeight - 8) y = ev.clientY - h - 14;
+  tip.style.left = x + 'px'; tip.style.top = y + 'px';
+}
+function hideTip() { tip.style.opacity = 0; }
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+
+// 머리 숫자
+$('usedDays').textContent = D.used.days;
+$('evDays').textContent = D.used.event_days;
+$('k1').textContent = nf(D.fit.slope);
+$('k1r').textContent = `95% 신뢰구간 ${D.fit.lo}~${D.fit.hi}대`;
+$('k2').textContent = nf(100 * D.short.slope / D.fit.slope);
+$('k2r').textContent = `관객 1,000명당 약 ${nf(D.short.slope)}대`;
+$('k3').textContent = r10(D.emis['기본'].year_tco2);
+$('k3r').textContent = `가정에 따라 약 ${r10(D.emis['낮은'].year_tco2)}~${r10(D.emis['높은'].year_tco2)} tCO2`;
+$('yDays').textContent = D.year.days;
+$('yAud').textContent = nf(D.year.audience);
+
+// 공연 규모 계산
+function kgText(kg) { return kg >= 1000 ? `${f1(kg / 1000)} tCO2` : `${nf(kg)} kgCO2`; }
+function updScale() {
+  const a = +$('aud').value, sc = D.scen[$('scen1').value];
+  const per = 2 * sc.one_way_km * sc.ef_kg_per_km;
+  const v = a * D.fit.slope / 1000, lo = a * D.fit.lo / 1000, hi = a * D.fit.hi / 1000;
+  $('audv').textContent = nf(a);
+  $('o1').textContent = `약 ${r10(v)}대`;
+  $('o1r').textContent = `범위 ${r10(lo)}~${r10(hi)}대`;
+  $('o2').textContent = `약 ${r10(a * D.short.slope / 1000)}대`;
+  $('o3').textContent = `약 ${r100(a * D.subway.slope / 1000)}명`;
+  $('o3r').textContent = `범위 ${r100(a * D.subway.lo / 1000)}~${r100(a * D.subway.hi / 1000)}명`;
+  $('o4').textContent = kgText(v * per);
+  $('o4r').textContent = `범위 ${kgText(lo * per)} ~ ${kgText(hi * per)}`;
+  $('scenNote').textContent = `${$('scen1').value} 가정: 편도 ${sc.one_way_km} km, 배출계수 ${sc.ef_kg_per_km} kg/km, 차량 1대 왕복 ${f1(per)} kg. 범위는 추정 비율의 95% 신뢰구간입니다.`;
+}
+$('aud').addEventListener('input', updScale); $('scen1').addEventListener('change', updScale); updScale();
+
+// 내 이동 계산
+function updTrip() {
+  const km = Math.max(0, +$('km').value || 0), ppl = Math.max(1, +$('ppl').value || 1), sc = D.scen[$('scen2').value];
+  const kg = 2 * km * sc.ef_kg_per_km;
+  $('c1').textContent = `${f1(kg)} kgCO2`;
+  $('c1r').textContent = `왕복 ${f1(2 * km)} km × ${sc.ef_kg_per_km} kg/km`;
+  $('c2').textContent = `${f1(kg / ppl)} kgCO2`;
+}
+['km', 'ppl', 'scen2'].forEach(id => $(id).addEventListener('input', updTrip)); updTrip();
+
+// 산점도
+(function () {
+  const svg = $('scatter'), W = 860, H = 440, L = 70, R = 836, T = 30, B = 384;
+  const xmax = 20000, ymin = -2000, ymax = 6000;
+  const x = v => L + v / xmax * (R - L), y = v => B - (v - ymin) / (ymax - ymin) * (B - T);
+  [-2000, 0, 2000, 4000, 6000].forEach(v => {
+    el('line', {x1: L, x2: R, y1: y(v), y2: y(v), stroke: v === 0 ? css('--axis') : css('--grid'), 'stroke-width': 1}, svg);
+    el('text', {x: L - 8, y: y(v) + 4, 'text-anchor': 'end', fill: css('--muted'), 'font-size': 12}, svg, nf(v));
+  });
+  [0, 5000, 10000, 15000, 20000].forEach(v => el('text', {x: x(v), y: B + 20, 'text-anchor': 'middle', fill: css('--muted'), 'font-size': 12}, svg, nf(v)));
+  el('text', {x: R, y: B + 42, 'text-anchor': 'end', fill: css('--muted'), 'font-size': 12}, svg, '하루 관람객 수(명)');
+  el('text', {x: L, y: T - 12, fill: css('--muted'), 'font-size': 12}, svg, '입차 대수(대, 요일·월 효과 제외)');
+  const end = k => y(k * xmax / 1000);
+  [D.fit.lo, D.fit.hi].forEach(k => el('line', {x1: x(0), y1: y(0), x2: x(xmax), y2: end(k), stroke: css('--ref'), 'stroke-width': 1, 'stroke-dasharray': '4 4'}, svg));
+  el('text', {x: R - 4, y: end(D.fit.hi) - 8, 'text-anchor': 'end', fill: css('--muted'), 'font-size': 12}, svg, '95% 신뢰구간');
+  D.scatter.forEach(r => {
+    const c = el('circle', {cx: x(r.a), cy: y(r.v), r: 4.5, fill: css('--dot'), 'fill-opacity': 0.8, stroke: css('--surface'), 'stroke-width': 1.5}, svg);
+    const hit = el('circle', {cx: x(r.a), cy: y(r.v), r: 10, fill: 'transparent'}, svg);
+    const html = `<b>${r.d} (${r.w})</b><br>관람객 ${nf(r.a)}명 · ${nf(r.v)}대` + (r.c ? `<br>${esc(r.c)}` : '');
+    hit.addEventListener('mouseenter', e => { c.setAttribute('fill', css('--accent')); showTip(e, html); });
+    hit.addEventListener('mousemove', moveTip);
+    hit.addEventListener('mouseleave', () => { c.setAttribute('fill', css('--dot')); hideTip(); });
+  });
+  el('line', {x1: x(0), y1: y(0), x2: x(xmax), y2: end(D.fit.slope), stroke: css('--accent'), 'stroke-width': 2.5, 'pointer-events': 'none'}, svg);
+  el('text', {x: R - 4, y: end(D.fit.slope) - 9, 'text-anchor': 'end', fill: css('--text'), 'font-size': 13, 'font-weight': 700}, svg, `${nf(D.fit.slope)}대 / 1,000명`);
+  $('scatterNote').textContent = `${D.fit.n}일을 회귀한 결과입니다(설명력 R² ${D.fit.r2}). 점이 넓게 퍼진 것은 날씨나 계절 나들이처럼 공연 밖의 요인도 하루 입차를 크게 움직이기 때문입니다.`;
+})();
+
+// 주말 시간대별
+(function () {
+  const svg = $('hourly'), L = 60, R = 700, T = 24, B = 330;
+  const order = ['6천~1만 2천 명', '1만 2천 명 이상'].filter(k => D.hourly[k]);
+  const cols = {'6천~1만 2천 명': '--seq1', '1만 2천 명 이상': '--seq3'};
+  const h0 = 6, h1 = 23;
+  let ymax = 0; order.forEach(k => D.hourly[k].mean.forEach((v, h) => { if (h >= h0 && v > ymax) ymax = v; }));
+  ymax = Math.ceil(ymax / 250) * 250;
+  const x = h => L + (h - h0) / (h1 - h0) * (R - L), y = v => B - v / ymax * (B - T);
+  for (let v = 0; v <= ymax; v += 250) {
+    el('line', {x1: L, x2: R, y1: y(v), y2: y(v), stroke: v === 0 ? css('--axis') : css('--grid')}, svg);
+    el('text', {x: L - 8, y: y(v) + 4, 'text-anchor': 'end', fill: css('--muted'), 'font-size': 12}, svg, nf(v));
+  }
+  for (let h = h0; h <= h1; h += 2) el('text', {x: x(h), y: B + 20, 'text-anchor': 'middle', fill: css('--muted'), 'font-size': 12}, svg, `${h}시`);
+  el('text', {x: L, y: T - 8, fill: css('--muted'), 'font-size': 12}, svg, '시간당 평균 입차 대수(대)');
+  order.forEach(k => {
+    const m = D.hourly[k].mean, pts = [];
+    for (let h = h0; h <= h1; h++) pts.push(`${x(h)},${y(m[h])}`);
+    el('polyline', {points: pts.join(' '), fill: 'none', stroke: css(cols[k]), 'stroke-width': 2.5, 'stroke-linejoin': 'round'}, svg);
+    el('text', {x: R + 8, y: y(m[h1]) + (k === order[0] ? 20 : -6), fill: css('--text'), 'font-size': 12.5}, svg, `${k} (${D.hourly[k].days}일)`);
+  });
+  const guide = el('line', {x1: 0, x2: 0, y1: T, y2: B, stroke: css('--axis'), 'stroke-width': 1, opacity: 0}, svg);
+  const dots = order.map(k => el('circle', {r: 4.5, fill: css(cols[k]), stroke: css('--surface'), 'stroke-width': 2, opacity: 0}, svg));
+  const hit = el('rect', {x: L, y: T, width: R - L, height: B - T, fill: 'transparent'}, svg);
+  hit.addEventListener('mousemove', e => {
+    const b = svg.getBoundingClientRect(), px = (e.clientX - b.left) / b.width * 860;
+    const h = Math.max(h0, Math.min(h1, Math.round(h0 + (px - L) / (R - L) * (h1 - h0))));
+    guide.setAttribute('x1', x(h)); guide.setAttribute('x2', x(h)); guide.setAttribute('opacity', 1);
+    order.forEach((k, i) => { dots[i].setAttribute('cx', x(h)); dots[i].setAttribute('cy', y(D.hourly[k].mean[h])); dots[i].setAttribute('opacity', 1); });
+    showTip(e, `<b>${h}시대</b><br>` + order.slice().reverse().map(k => `${k}: ${nf(D.hourly[k].mean[h])}대`).join('<br>'));
+  });
+  hit.addEventListener('mouseleave', () => { guide.setAttribute('opacity', 0); dots.forEach(d => d.setAttribute('opacity', 0)); hideTip(); });
+  $('hourlyLegend').innerHTML = order.slice().reverse().map(k => `<span><i style="background:var(${cols[k]})"></i>관람객 ${k}</span>`).join('');
+})();
+
+// 공연일 표
+(function () {
+  const per = D.emis['기본'].kg_per_vehicle;
+  $('dayRows').innerHTML = D.days.map(r => {
+    const v = r.a * D.fit.slope / 1000, lo = r.a * D.fit.lo / 1000, hi = r.a * D.fit.hi / 1000;
+    return `<tr><td style="white-space:nowrap">${r.d.slice(5)} (${r.w})</td><td>${esc(r.c)}</td><td class="n">${nf(r.a)}명</td><td class="n">${r10(v)}대 (${r10(lo)}~${r10(hi)})</td><td class="n">${f1(v * per / 1000)} tCO2</td></tr>`;
+  }).join('');
+})();
+</script>
+</body>
+</html>
